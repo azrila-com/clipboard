@@ -53,9 +53,10 @@ Press ⌘K to see what you can do with the selected entry.
 ## Install
 
 1. Download [Clipboard.zip](https://github.com/devalirzayev/clipboard/releases/latest/download/Clipboard.zip) and move Clipboard to your Applications folder.
-2. Open Clipboard. The app is not notarized, so macOS blocks the first launch. Open System Settings, go to Privacy & Security, and click **Open Anyway**.
-3. Click **Enable Clipboard History**.
-4. To paste straight into other apps, click **Allow Pasting into Apps…** and turn on Clipboard in the Accessibility settings. Without it, ↵ copies the entry and you paste it with ⌘V.
+2. Open Clipboard and click **Enable Clipboard History**.
+3. To paste straight into other apps, click **Allow Pasting into Apps…** and turn on Clipboard in the Accessibility settings. Without it, ↵ copies the entry and you paste it with ⌘V.
+
+Releases are notarized by Apple.
 
 ## Shortcuts
 

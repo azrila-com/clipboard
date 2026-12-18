@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/devalirzayev/app-base",
       "state" : {
-        "revision" : "09843386dd3281c53977cdb0fe08618494f7c904",
-        "version" : "1.0.0"
+        "revision" : "88505dab95d7bdf7ddc7208228ea331189b8786d",
+        "version" : "1.0.1"
       }
     }
   ],

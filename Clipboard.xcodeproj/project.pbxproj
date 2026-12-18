@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		C10000000000000000000013 /* AppBase in Frameworks */ = {isa = PBXBuildFile; productRef = C10000000000000000000015 /* AppBase */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		C10000000000000000000001 /* Clipboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Clipboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C10000000000000000000012 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
@@ -24,6 +28,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C10000000000000000000013 /* AppBase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -67,6 +72,7 @@
 			);
 			name = Clipboard;
 			packageProductDependencies = (
+				C10000000000000000000015 /* AppBase */,
 			);
 			productName = Clipboard;
 			productReference = C10000000000000000000001 /* Clipboard.app */;
@@ -96,6 +102,9 @@
 			);
 			mainGroup = C10000000000000000000004;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				C10000000000000000000014 /* XCRemoteSwiftPackageReference "app-base" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = C10000000000000000000005 /* Products */;
 			projectDirPath = "";
@@ -244,6 +253,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		C10000000000000000000014 /* XCRemoteSwiftPackageReference "app-base" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/devalirzayev/app-base";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C10000000000000000000015 /* AppBase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C10000000000000000000014 /* XCRemoteSwiftPackageReference "app-base" */;
+			productName = AppBase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = C10000000000000000000009 /* Project object */;
 }

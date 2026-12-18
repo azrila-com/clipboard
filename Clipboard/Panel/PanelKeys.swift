@@ -1,21 +1,14 @@
+import AppBase
 import AppKit
 
 extension PanelController {
-    func handle(_ event: NSEvent) -> Bool {
-        if event.type == .flagsChanged {
-            let isCommandOnly = event.modifierFlags.intersection(Keys.modifiers) == .command
-            list.showsNumbers = isCommandOnly && !menu.isOpen && !editor.isOpen && !footer.isRenaming
-            return false
-        }
-
-        let keys = Keys(event)
-
+    func handle(_ keys: Keys) -> Bool {
         if menu.isOpen {
-            guard keys != Keys("k", .command), keys != Keys("p", .command) else {
+            guard keys != Keys("p", .command) else {
                 menu.close()
                 return true
             }
-            return menu.handle(event)
+            return menu.handle(keys)
         }
 
         if editor.isOpen { return handleEditor(keys) }
@@ -27,8 +20,8 @@ extension PanelController {
         switch keys {
         case Keys("↓"): move(by: 1)
         case Keys("↑"): move(by: -1)
-        case Keys("↵"): runPrimary()
-        case Keys("esc"): escape()
+        case Keys("↩"): runPrimary()
+        case Keys("⎋"): escape()
         case Keys("k", .command): openActions()
         case Keys("p", .command): openFilters()
         case Keys(",", .command): onSettings?()
@@ -40,9 +33,9 @@ extension PanelController {
             }
 
             guard keys.flags.isDisjoint(with: [.command, .control, .option]) else {
-                guard let entry = selected, let command = commands(for: entry).joined().first(where: { $0.keys == keys }) else { return false }
+                guard let entry = selected, let action = actions(for: entry).joined().first(where: { $0.keys == keys }) else { return false }
 
-                run(command)
+                run(action)
                 return true
             }
 
@@ -55,8 +48,8 @@ extension PanelController {
 
     private func handleEditor(_ keys: Keys) -> Bool {
         switch keys {
-        case Keys("↵", .command): saveEdit()
-        case Keys("esc"): cancelEdit()
+        case Keys("↩", .command): saveEdit()
+        case Keys("⎋"): cancelEdit()
         default: return false
         }
 
@@ -65,8 +58,8 @@ extension PanelController {
 
     private func handleRename(_ keys: Keys) -> Bool {
         switch keys {
-        case Keys("↵"): commitRename()
-        case Keys("esc"): cancelRename()
+        case Keys("↩"): commitRename()
+        case Keys("⎋"): cancelRename()
         default: return false
         }
 
@@ -85,11 +78,11 @@ extension PanelController {
         reload(.newest)
     }
 
-    private func run(_ command: Command) {
-        if let page = command.page {
+    private func run(_ action: Action) {
+        if let page = action.page {
             menu.open(page(), anchor: .bottom)
         } else {
-            command.run()
+            action.run()
         }
     }
 }

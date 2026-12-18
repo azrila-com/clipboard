@@ -1,3 +1,4 @@
+import AppBase
 import AppKit
 
 final class EditorView: NSView, NSTextViewDelegate {
@@ -31,7 +32,7 @@ final class EditorView: NSView, NSTextViewDelegate {
         editor.setAccessibilityLabel("Content")
         scroll.drawsBackground = false
 
-        scroll.fill(self)
+        pin(scroll)
         addSubviews(placeholder)
         NSLayoutConstraint.activate([
             placeholder.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Style.padding),

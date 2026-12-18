@@ -1,17 +1,20 @@
+import AppBase
 import AppKit
 
 final class Sequence {
     private let history: History
     private let paster: Paster
+    private let permission: Permission
     private var ids: [UUID] = []
     private var index = 0
     private var newest: UUID?
     private var lastStep = Date.distantPast
     private var isBusy = false
 
-    init(history: History, paster: Paster) {
+    init(history: History, paster: Paster, permission: Permission) {
         self.history = history
         self.paster = paster
+        self.permission = permission
     }
 
     func pasteNext() {
@@ -26,7 +29,7 @@ final class Sequence {
             newest = current.first
         }
 
-        guard !ids.isEmpty else { return HUD.show("No entries") }
+        guard !ids.isEmpty else { return Toast.show("No entries") }
 
         while index < ids.count, history[ids[index]] == nil {
             index += 1
@@ -34,11 +37,11 @@ final class Sequence {
 
         guard index < ids.count, let entry = history[ids[index]] else {
             clear()
-            return HUD.show("End of sequence")
+            return Toast.show("End of sequence")
         }
 
-        guard AXIsProcessTrusted(), let target = Target.frontmost else {
-            return HUD.show("Pasting needs Accessibility permission")
+        guard permission.check(), let target = Target.frontmost else {
+            return Toast.show("Pasting needs Accessibility permission")
         }
 
         isBusy = true
@@ -48,7 +51,7 @@ final class Sequence {
 
             guard let objects = await history.objects(for: entry, .rich), !objects.isEmpty,
                   await paster.paste(objects, source: entry.source, into: target)
-            else { return HUD.show("Could not paste") }
+            else { return Toast.show("Could not paste") }
 
             index += 1
             lastStep = Date()
@@ -57,7 +60,7 @@ final class Sequence {
 
     func reset() {
         clear()
-        HUD.show("Paste sequence reset")
+        Toast.show("Paste sequence reset")
     }
 
     private func clear() {

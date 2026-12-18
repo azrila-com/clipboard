@@ -1,4 +1,6 @@
-import Foundation
+import AppBase
+import AppKit
+import Carbon.HIToolbox
 
 nonisolated enum Retention: String, CaseIterable, Sendable {
     case day, week, month, quarter, halfYear, year, unlimited
@@ -30,6 +32,18 @@ nonisolated enum Retention: String, CaseIterable, Sendable {
     }
 }
 
+nonisolated enum Slot: String, CaseIterable, Sendable {
+    case panel, sequence, reset
+
+    var title: String {
+        switch self {
+        case .panel: "Open Clipboard History"
+        case .sequence: "Paste Sequentially"
+        case .reset: "Reset Paste Sequence"
+        }
+    }
+}
+
 nonisolated enum Settings {
     enum Key {
         static let isOnboarded = "isOnboarded"
@@ -55,7 +69,6 @@ nonisolated enum Settings {
             Key.pastesByDefault: true,
             Key.updatesHistory: true,
             Key.sequenceTimeout: 60,
-            Slot.panel.key: (try? JSONEncoder().encode(Shortcut.panel)) ?? Data(),
         ])
     }
 
@@ -70,16 +83,28 @@ nonisolated enum Settings {
     static var updatesHistory: Bool { store.bool(forKey: Key.updatesHistory) }
     static var sequenceTimeout: TimeInterval { store.double(forKey: Key.sequenceTimeout) }
 
-    static func shortcut(_ slot: Slot) -> Shortcut? {
-        store.data(forKey: slot.key).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
-    }
-
-    static func setShortcut(_ shortcut: Shortcut?, for slot: Slot) {
-        store.set(shortcut.flatMap { try? JSONEncoder().encode($0) } ?? Data(), forKey: slot.key)
-    }
-
     static var filter: Filter {
         get { Filter(rawValue: store.integer(forKey: Key.filter)) }
         set { store.set(newValue.rawValue, forKey: Key.filter) }
+    }
+}
+
+nonisolated extension Settings {
+    private struct SavedShortcut: Decodable {
+        let keyCode: Int
+        let modifiers: UInt
+    }
+
+    static var shortcuts: [String: Hotkey] {
+        var shortcuts = [Slot.panel.rawValue: Hotkey(kVK_ANSI_V, [.control, .shift])]
+
+        for slot in Slot.allCases {
+            guard let data = store.data(forKey: "shortcut.\(slot.rawValue)") else { continue }
+
+            let saved = try? JSONDecoder().decode(SavedShortcut.self, from: data)
+            shortcuts[slot.rawValue] = saved.map { Hotkey($0.keyCode, NSEvent.ModifierFlags(rawValue: $0.modifiers)) }
+        }
+
+        return shortcuts
     }
 }

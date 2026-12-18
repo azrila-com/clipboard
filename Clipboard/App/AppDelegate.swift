@@ -1,18 +1,29 @@
+import AppBase
 import AppKit
 import SwiftUI
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private let storage = Storage { message in
-        Task { @MainActor in HUD.show("Could not save. \(message)") }
+        Task { @MainActor in Toast.show("Could not save. \(message)") }
     }
     private let monitor = Monitor(pasteboard: .general)
-    private let hotKeys = HotKeys()
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let permission = Permission()
+    private lazy var shortcuts = Shortcuts(defaults: Settings.shortcuts)
+    private lazy var recording = Recording(shortcuts) { Slot(rawValue: $0)?.title ?? $0 }
     private lazy var history = History(storage: storage)
     private lazy var paster = Paster(pasteboard: .general, monitor: monitor)
-    private lazy var sequence = Sequence(history: history, paster: paster)
-    private lazy var controller = PanelController(history: history, paster: paster)
-    private var settingsWindow: NSWindow?
+    private lazy var sequence = Sequence(history: history, paster: paster, permission: permission)
+    private lazy var controller = PanelController(history: history, paster: paster, permission: permission)
+    private lazy var statusItem = StatusItem(
+        NSImage(systemSymbolName: "clipboard", accessibilityDescription: nil),
+        settings: { [unowned self] in showSettings() },
+        items: { [unowned self] in menuItems }
+    )
+    private lazy var settingsWindow = PaneWindow([
+        Pane("General", "gearshape", provide(GeneralPane(history: history))),
+        Pane("Pasting", "doc.on.clipboard", provide(PastingPane())),
+        Pane("Privacy", "hand.raised", provide(PrivacyPane())),
+    ])
     private var onboardingWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -21,21 +32,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         Settings.register()
-        NSApp.mainMenu = mainMenu
-
-        statusItem.button?.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "Clipboard History")
-        statusItem.menu = NSMenu()
-        statusItem.menu?.delegate = self
+        NSApp.mainMenu = .main { [unowned self] in showSettings() }
         showStatus()
 
         monitor.onDraft = { [unowned self] draft, source in record(draft, source) }
         history.onChange = { [unowned self] in controller.historyChanged() }
         controller.onOpen = { [unowned self] in monitor.check() }
         controller.onSettings = { [unowned self] in showSettings() }
-
-        hotKeys.on(.panel) { [unowned self] in controller.toggle() }
-        hotKeys.on(.sequence) { [unowned self] in pasteNext() }
-        hotKeys.on(.reset) { [unowned self] in sequence.reset() }
+        shortcuts.onTrigger = { [unowned self] id in Slot(rawValue: id).map(run) }
 
         observe()
         load()
@@ -48,26 +52,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return false
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
+    private var menuItems: [NSMenuItem] {
+        let bindings = shortcuts.bindings
 
-        let items: [(String, Selector, Slot?)] = [
-            ("Open Clipboard History", #selector(openHistory), .panel),
-            ("Paste Sequentially", #selector(pasteNext), .sequence),
-            ("Reset Paste Sequence", #selector(resetSequence), .reset),
+        return [
+            .action(Slot.panel.title) { [unowned self] in controller.show() }.bound(to: bindings[Slot.panel.rawValue]),
+            .action(Slot.sequence.title) { [unowned self] in run(.sequence) }.bound(to: bindings[Slot.sequence.rawValue]),
+            .action(Slot.reset.title) { [unowned self] in run(.reset) }.bound(to: bindings[Slot.reset.rawValue]),
         ]
+    }
 
-        for (title, action, slot) in items {
-            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
-            guard let shortcut = slot.flatMap(Settings.shortcut), shortcut.key.count == 1 else { continue }
-
-            item.keyEquivalent = shortcut.key
-            item.keyEquivalentModifierMask = shortcut.flags
+    private func run(_ slot: Slot) {
+        switch slot {
+        case .panel:
+            controller.toggle()
+        case .sequence:
+            controller.close()
+            sequence.pasteNext()
+        case .reset:
+            sequence.reset()
         }
-
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
-        menu.addItem(withTitle: "Quit Clipboard", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
 
     private func load() {
@@ -119,78 +123,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showStatus() {
-        statusItem.button?.appearsDisabled = !Settings.isEnabled
+        statusItem.isDimmed = !Settings.isEnabled
     }
 
-    private var mainMenu: NSMenu {
-        let menu = NSMenu()
-
-        let app = NSMenu()
-        app.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
-        app.addItem(withTitle: "Quit Clipboard", action: #selector(NSApplication.terminate), keyEquivalent: "q")
-
-        let edit = NSMenu(title: "Edit")
-        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
-        edit.addItem(.separator())
-        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut), keyEquivalent: "x")
-        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste), keyEquivalent: "v")
-        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a")
-
-        let window = NSMenu(title: "Window")
-        window.addItem(withTitle: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w")
-
-        for submenu in [app, edit, window] {
-            let item = NSMenuItem()
-            item.submenu = submenu
-            menu.addItem(item)
-        }
-
-        return menu
-    }
-
-    @objc private func openHistory() {
-        controller.show()
-    }
-
-    @objc private func pasteNext() {
+    private func showSettings() {
         controller.close()
-        sequence.pasteNext()
-    }
-
-    @objc private func resetSequence() {
-        sequence.reset()
-    }
-
-    @objc private func showSettings() {
-        controller.close()
-
-        if settingsWindow == nil {
-            settingsWindow = window(titled: "Clipboard Settings", SettingsView(history: history, hotKeys: hotKeys))
-        }
-
-        NSApp.activate()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        settingsWindow.show()
     }
 
     private func showOnboarding() {
-        onboardingWindow = window(titled: "Welcome", OnboardingView { [unowned self] isEnabled in
+        onboardingWindow = .welcome(provide(OnboardingView { [unowned self] isEnabled in
             UserDefaults.standard.set(true, forKey: Settings.Key.isOnboarded)
             UserDefaults.standard.set(isEnabled, forKey: Settings.Key.isEnabled)
             onboardingWindow?.close()
-        })
+        }))
 
         NSApp.activate()
         onboardingWindow?.makeKeyAndOrderFront(nil)
     }
 
-    private func window(titled title: String, _ view: some View) -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-        window.title = title
-        window.styleMask = [.titled, .closable]
-        window.isReleasedWhenClosed = false
-        window.center()
-        return window
+    private func provide(_ view: some View) -> AnyView {
+        AnyView(
+            view
+                .environment(shortcuts)
+                .environment(recording)
+                .environment(permission)
+        )
     }
 }

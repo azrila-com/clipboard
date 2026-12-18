@@ -21,12 +21,12 @@
   </picture>
 </p>
 
-Clipboard keeps what you copy: text, links, images, colors, and files. Press ⌃⇧V, type a few letters, and press ↵. The entry goes straight into the app you were using.
+Clipboard keeps what you copy: text, links, images, colors, and files. Press ⌃⇧V, type a few letters, and press ↩. The entry goes straight into the app you were using.
 
 - **Fast.** The panel opens in about 20 ms and searches 10,000 entries in about 15 ms on an M1 Pro.
 - **Keyboard first.** Every action has a shortcut. The mouse is optional.
 - **Private.** Your history stays on your Mac, encrypted. The app never uses the network.
-- **Native.** AppKit and SwiftUI, no dependencies, a 1 MB download.
+- **Native.** AppKit and SwiftUI, no third-party dependencies, a download under 2 MB.
 
 ## Actions
 
@@ -54,7 +54,7 @@ Press ⌘K to see what you can do with the selected entry.
 
 1. Download [Clipboard.zip](https://github.com/devalirzayev/clipboard/releases/latest/download/Clipboard.zip) and move Clipboard to your Applications folder.
 2. Open Clipboard and click **Enable Clipboard History**.
-3. To paste straight into other apps, click **Allow Pasting into Apps…** and turn on Clipboard in the Accessibility settings. Without it, ↵ copies the entry and you paste it with ⌘V.
+3. To paste straight into other apps, click **Open System Settings** next to Accessibility access and turn on Clipboard. Without it, ↩ copies the entry and you paste it with ⌘V.
 
 Releases are notarized by Apple.
 
@@ -64,9 +64,9 @@ Releases are notarized by Apple.
 | --- | --- |
 | ⌃⇧V | Open Clipboard. You can change this in Settings. |
 | ↑ ↓ | Select an entry |
-| ↵ | Paste into the active app |
-| ⌘↵ | Copy to the clipboard |
-| ⌥↵ | Paste and keep the window open |
+| ↩ | Paste into the active app |
+| ⌘↩ | Copy to the clipboard |
+| ⌥↩ | Paste and keep the window open |
 | ⌘1 to ⌘0 | Paste one of the first ten entries |
 | ⌘K | Show all actions |
 | ⌘P | Filter by type |

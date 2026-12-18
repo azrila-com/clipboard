@@ -1,3 +1,4 @@
+import AppBase
 import AppKit
 
 final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
@@ -7,17 +8,16 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
 
     let history: History
     let paster: Paster
-    let panel = Panel()
+    let permission: Permission
     let header = HeaderView()
     let footer = FooterView()
-    let menu = CommandMenu()
+    let panel: Panel
     let editor = EditorView()
     let browser = NSView()
     let list: EntryList
     private let preview: PreviewView
     private let divider = Hairline(.vertical)
-    private let notice = NSTextField.label(size: 15, weight: .medium, color: .secondaryLabelColor)
-    private let hint = NSTextField.label(size: 12, color: .tertiaryLabelColor)
+    private let notice = NoticeView()
 
     var target: Target?
     var filter = Settings.filter
@@ -33,9 +33,11 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     var onOpen: (() -> Void)?
     var onSettings: (() -> Void)?
 
-    init(history: History, paster: Paster) {
+    init(history: History, paster: Paster, permission: Permission) {
         self.history = history
         self.paster = paster
+        self.permission = permission
+        panel = Panel(header: header, footer: footer)
         list = EntryList(history: history)
         preview = PreviewView(history: history)
         super.init()
@@ -43,6 +45,10 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         build()
 
         panel.delegate = self
+        panel.onKey = { [unowned self] keys in handle(keys) }
+        panel.onFlags = { [unowned self] flags in
+            list.showsNumbers = flags == .command && !menu.isOpen && !editor.isOpen && !footer.isRenaming
+        }
         header.search.delegate = self
         header.onFilter = { [unowned self] in openFilters() }
         header.onBack = { [unowned self] in leaveEditor() }
@@ -54,7 +60,6 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         list.onMenu = { [unowned self] in openActions() }
         footer.primary.onClick = { [unowned self] in editor.isOpen ? saveEdit() : runPrimary() }
         footer.actions.onClick = { [unowned self] in openActions() }
-        menu.onClose = { [unowned self] in header.focus() }
         editor.onChange = { [unowned self] in
             isDiscarding = false
             updateFooter()
@@ -64,10 +69,11 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             panel.makeKeyAndOrderFront(nil)
         }
 
-        NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [unowned self] event in
-            event.window === panel && handle(event) ? nil : event
-        }
+        panel.place()
+        panel.warmUp()
     }
+
+    var menu: ActionMenu { panel.actionMenu }
 
     var selected: Entry? {
         list.selected.flatMap { history[$0] }
@@ -126,7 +132,7 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
                 .first(where: Set(found.pinned + found.recent).contains) ?? found.pinned.first ?? found.recent.first
         }
 
-        let pinned = found.pinned.isEmpty ? [] : [Row.section("Pinned")] + found.pinned.map(Row.entry)
+        let pinned = found.pinned.isEmpty ? [] : [.section("Pinned")] + found.pinned.map(ListRow.item)
         list.show(pinned + sections(of: found.recent), query: query, selecting: id)
         header.filterTitle = filter.title
 
@@ -143,17 +149,17 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
         footer.caption = isBlocked ? "macOS blocks clipboard access. New copies are not saved." : "Clipboard History"
 
         if editor.isOpen {
-            footer.primary.show("Save", Keys("↵", .command))
+            footer.primary.show("Save", Keys("↩", .command))
             footer.primary.isHidden = false
             footer.primary.isEnabled = !editor.text.isEmpty
-            footer.actions.isHidden = true
+            footer.showsActions = false
             return
         }
 
-        footer.primary.show(pastesFirst ? "Paste to \(target?.name ?? "App")" : "Copy to Clipboard", Keys("↵"))
+        footer.primary.show(pastesFirst ? "Paste to \(target?.name ?? "App")" : "Copy to Clipboard", Keys("↩"))
         footer.primary.isEnabled = true
         footer.primary.isHidden = selected == nil
-        footer.actions.isHidden = selected == nil
+        footer.showsActions = selected != nil
     }
 
     func windowDidResignKey(_ notification: Notification) {
@@ -171,20 +177,11 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     }
 
     private func build() {
-        guard let root = panel.contentView else { return }
-
-        notice.alignment = .center
-        hint.alignment = .center
-
-        root.addSubviews(header, browser, editor, menu, footer)
-        browser.addSubviews(list, divider, preview, notice, hint)
+        panel.body.pin(browser)
+        panel.body.pin(editor)
+        browser.addSubviews(list, divider, preview, notice)
 
         NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: root.topAnchor),
-            header.heightAnchor.constraint(equalToConstant: Style.headerHeight),
-            footer.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            footer.heightAnchor.constraint(equalToConstant: Style.footerHeight),
-
             list.topAnchor.constraint(equalTo: browser.topAnchor),
             list.bottomAnchor.constraint(equalTo: browser.bottomAnchor),
             list.leadingAnchor.constraint(equalTo: browser.leadingAnchor),
@@ -200,30 +197,14 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
             preview.trailingAnchor.constraint(equalTo: browser.trailingAnchor),
 
             notice.centerXAnchor.constraint(equalTo: browser.centerXAnchor),
-            notice.centerYAnchor.constraint(equalTo: browser.centerYAnchor, constant: -10),
-            hint.centerXAnchor.constraint(equalTo: browser.centerXAnchor),
-            hint.topAnchor.constraint(equalTo: notice.bottomAnchor, constant: 6),
-            hint.widthAnchor.constraint(lessThanOrEqualTo: browser.widthAnchor, constant: -48),
+            notice.centerYAnchor.constraint(equalTo: browser.centerYAnchor),
+            notice.widthAnchor.constraint(lessThanOrEqualTo: browser.widthAnchor, constant: -48),
         ])
-
-        for bar in [header, footer] as [NSView] {
-            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor).isActive = true
-            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor).isActive = true
-        }
-
-        for layer in [browser, editor, menu] as [NSView] {
-            NSLayoutConstraint.activate([
-                layer.topAnchor.constraint(equalTo: header.bottomAnchor),
-                layer.bottomAnchor.constraint(equalTo: footer.topAnchor),
-                layer.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-                layer.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            ])
-        }
     }
 
-    private func sections(of ids: [UUID]) -> [Row] {
+    private func sections(of ids: [UUID]) -> [ListRow<UUID>] {
         let calendar = Calendar.current
-        var rows: [Row] = []
+        var rows: [ListRow<UUID>] = []
         var day = Date.distantFuture
 
         for id in ids {
@@ -234,7 +215,7 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
                 rows.append(.section(title(of: day, calendar)))
             }
 
-            rows.append(.entry(id))
+            rows.append(.item(id))
         }
 
         return rows
@@ -249,21 +230,15 @@ final class PanelController: NSObject, NSWindowDelegate, NSTextFieldDelegate {
     }
 
     private func showNotice(hasResults: Bool) {
-        let isEmpty = history.count == 0
-
         notice.isHidden = hasResults || !history.isReady && failure == nil
-        hint.isHidden = notice.isHidden
         divider.isHidden = !hasResults
 
         if let failure {
-            notice.stringValue = "History is locked"
-            hint.stringValue = failure
-        } else if isEmpty {
-            notice.stringValue = "No entries yet"
-            hint.stringValue = Settings.isEnabled ? "Copy something. It appears here." : "Clipboard history is off. Turn it on in Settings (⌘,)."
+            notice.show("History is locked", failure)
+        } else if history.count == 0 {
+            notice.show("No entries yet", Settings.isEnabled ? "Copy something. It appears here." : "Clipboard history is off. Turn it on in Settings (⌘,).")
         } else {
-            notice.stringValue = "No Results"
-            hint.stringValue = ""
+            notice.show("No Results")
         }
     }
 }

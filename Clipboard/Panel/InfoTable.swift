@@ -1,3 +1,4 @@
+import AppBase
 import AppKit
 
 struct Info {

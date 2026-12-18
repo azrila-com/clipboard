@@ -1,0 +1,15 @@
+{
+  "originHash" : "64d3f91744d89cd571d3be38176620bfea8b27af7687a468a7b8e496030e23be",
+  "pins" : [
+    {
+      "identity" : "app-base",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/devalirzayev/app-base",
+      "state" : {
+        "revision" : "09843386dd3281c53977cdb0fe08618494f7c904",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

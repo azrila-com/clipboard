@@ -1,3 +1,4 @@
+import AppBase
 import AppKit
 import Quartz
 import UniformTypeIdentifiers
@@ -7,7 +8,7 @@ enum Delivery {
 }
 
 extension PanelController {
-    var canPaste: Bool { target != nil && AXIsProcessTrusted() }
+    var canPaste: Bool { target != nil && permission.check() }
     var pastesFirst: Bool { canPaste && Settings.pastesByDefault }
 
     func runPrimary() {
@@ -24,12 +25,12 @@ extension PanelController {
 
     func openActions() {
         guard let entry = selected else { return }
-        menu.open(Page(title: history.title(of: entry.id), sections: commands(for: entry)), anchor: .bottom)
+        menu.open(Page(title: history.title(of: entry.id), sections: actions(for: entry)), anchor: .bottom)
     }
 
     func openFilters() {
         let options = Filter.menu.map { option in
-            Command(title: option.title, symbol: option.symbol, detail: option == filter ? "✓" : nil) { [unowned self] in
+            Action(title: option.title, symbol: option.symbol, detail: option == filter ? "✓" : nil) { [unowned self] in
                 filter = option
                 Settings.filter = option
                 refresh()
@@ -39,77 +40,75 @@ extension PanelController {
         menu.open(Page(placeholder: "Filter by type…", sections: [options]), anchor: .top, width: 220)
     }
 
-    func commands(for entry: Entry) -> [[Command]] {
+    func actions(for entry: Entry) -> [[Action]] {
         let id = entry.id
         let side: Delivery = canPaste ? .paste : .copy
         let verb = canPaste ? "Paste" : "Copy"
         let first: Delivery = pastesFirst ? .paste : .copy
 
-        var paste = Command(title: "Paste to \(target?.name ?? "App")", symbol: "doc.on.clipboard") { [unowned self] in deliver(id, .paste) }
-        var copy = Command(title: "Copy to Clipboard", symbol: "doc.on.doc") { [unowned self] in deliver(id, .copy) }
-        let keep = Command(title: "\(pastesFirst ? "Paste" : "Copy") and Keep Window Open", symbol: "macwindow", keys: Keys("↵", .option)) { [unowned self] in
+        var paste = Action(title: "Paste to \(target?.name ?? "App")", symbol: "doc.on.clipboard") { [unowned self] in deliver(id, .paste) }
+        var copy = Action(title: "Copy to Clipboard", symbol: "doc.on.doc") { [unowned self] in deliver(id, .copy) }
+        let keep = Action(title: "\(pastesFirst ? "Paste" : "Copy") and Keep Window Open", symbol: "macwindow", keys: Keys("↩", .option)) { [unowned self] in
             deliver(id, first, keepsOpen: true)
         }
-        let allow = Command(title: "Allow Pasting into Apps…", symbol: "hand.raised") {
-            AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        }
+        let allow = Action(title: "Allow Pasting into Apps…", symbol: "hand.raised") { [unowned self] in permission.request() }
 
-        var main: [Command]
+        var main: [Action]
 
         if pastesFirst {
-            paste.keys = Keys("↵")
-            copy.keys = Keys("↵", .command)
+            paste.keys = Keys("↩")
+            copy.keys = Keys("↩", .command)
             main = [paste, copy, keep]
         } else {
-            copy.keys = Keys("↵")
-            paste.keys = Keys("↵", .command)
+            copy.keys = Keys("↩")
+            paste.keys = Keys("↩", .command)
             main = canPaste ? [copy, paste, keep] : target == nil ? [copy, keep] : [copy, allow, keep]
         }
 
         if entry.kind.isText, !entry.formats.isEmpty {
-            main.append(Command(title: "\(verb) as…", symbol: "textformat", keys: Keys("↵", [.option, .command]), page: { [unowned self] in
+            main.append(Action(title: "\(verb) as…", symbol: "textformat", keys: Keys("↩", [.option, .command]), page: { [unowned self] in
                 Page(title: "\(verb) as…", placeholder: "Search formats…", sections: [formats(of: entry, side)])
             }))
-            main.append(Command(title: "\(verb) as Plain Text", symbol: "text.alignleft", keys: Keys("↵", [.control, .command])) { [unowned self] in
+            main.append(Action(title: "\(verb) as Plain Text", symbol: "text.alignleft", keys: Keys("↩", [.control, .command])) { [unowned self] in
                 deliver(id, side, format: .plain)
             })
         }
 
         if entry.kind.isText {
-            main.append(Command(title: "Edit", symbol: "square.and.pencil", keys: Keys("e", .command)) { [unowned self] in openEditor(for: entry) })
+            main.append(Action(title: "Edit", symbol: "square.and.pencil", keys: Keys("e", .command)) { [unowned self] in openEditor(for: entry) })
         }
 
-        main.append(Command(title: "Rename Entry…", symbol: "character.cursor.ibeam", keys: Keys("e", [.shift, .command])) { [unowned self] in
+        main.append(Action(title: "Rename Entry…", symbol: "character.cursor.ibeam", keys: Keys("e", [.shift, .command])) { [unowned self] in
             beginRename(entry)
         })
-        main.append(Command(title: entry.isPinned ? "Unpin Entry" : "Pin Entry", symbol: entry.isPinned ? "pin.slash" : "pin", keys: Keys(".", .command)) { [unowned self] in
+        main.append(Action(title: entry.isPinned ? "Unpin Entry" : "Pin Entry", symbol: entry.isPinned ? "pin.slash" : "pin", keys: Keys(".", .command)) { [unowned self] in
             history.setPinned(!entry.isPinned, for: id)
             footer.flash(entry.isPinned ? "Unpinned" : "Pinned")
         })
 
-        main += contentCommands(for: entry)
+        main += contentActions(for: entry)
 
         let isAvailable = entry.files.isEmpty || entry.files.contains { FileManager.default.fileExists(atPath: $0) }
 
         if isAvailable, entry.kind != .files {
-            main.append(Command(title: "Save as File…", symbol: "square.and.arrow.down", keys: Keys("s", [.option, .shift, .command])) { [unowned self] in
+            main.append(Action(title: "Save as File…", symbol: "square.and.arrow.down", keys: Keys("s", [.option, .shift, .command])) { [unowned self] in
                 save(entry)
             })
         }
 
         if isAvailable {
-            main.append(Command(title: "Share…", symbol: "square.and.arrow.up") { [unowned self] in share(entry) })
+            main.append(Action(title: "Share…", symbol: "square.and.arrow.up") { [unowned self] in share(entry) })
         }
 
         let danger = [
-            Command(title: "Delete Entry", symbol: "trash", keys: Keys("x", .control), isDestructive: true) { [unowned self] in
+            Action(title: "Delete Entry", symbol: "trash", keys: Keys("x", .control), isDestructive: true) { [unowned self] in
                 history.delete([id])
                 footer.flash("Entry deleted")
             },
-            Command(title: "Delete Recent Entries…", symbol: "clock.arrow.circlepath", keys: Keys("x", [.shift, .command]), isDestructive: true, page: { [unowned self] in
+            Action(title: "Delete Recent Entries…", symbol: "clock.arrow.circlepath", keys: Keys("x", [.shift, .command]), isDestructive: true, page: { [unowned self] in
                 deleteRecentPage
             }),
-            Command(title: "Delete All Entries", symbol: "xmark.bin", keys: Keys("x", [.control, .shift]), isDestructive: true, page: { [unowned self] in
+            Action(title: "Delete All Entries", symbol: "xmark.bin", keys: Keys("x", [.control, .shift]), isDestructive: true, page: { [unowned self] in
                 deleteAllPage
             }),
         ]
@@ -117,7 +116,7 @@ extension PanelController {
         return [main, danger]
     }
 
-    private func contentCommands(for entry: Entry) -> [Command] {
+    private func contentActions(for entry: Entry) -> [Action] {
         let id = entry.id
         let files = entry.files.filter { FileManager.default.fileExists(atPath: $0) }.map { URL(filePath: $0) }
 
@@ -125,7 +124,7 @@ extension PanelController {
         case .link:
             guard let url = entry.text.flatMap({ URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }) else { return [] }
 
-            return [Command(title: "Open in Browser", symbol: "safari", keys: Keys("o", .command)) { [unowned self] in
+            return [Action(title: "Open in Browser", symbol: "safari", keys: Keys("o", .command)) { [unowned self] in
                 NSWorkspace.shared.open(url)
                 close()
             }]
@@ -133,9 +132,9 @@ extension PanelController {
         case .color:
             guard let color = entry.text.flatMap({ ColorValue($0.trimmingCharacters(in: .whitespacesAndNewlines)) }) else { return [] }
 
-            return [Command(title: "Copy Color as…", symbol: "eyedropper", keys: Keys("c", [.option, .command]), page: { [unowned self] in
+            return [Action(title: "Copy Color as…", symbol: "eyedropper", keys: Keys("c", [.option, .command]), page: { [unowned self] in
                 Page(title: "Copy Color as…", placeholder: "Search formats…", sections: [color.formats.map { format in
-                    Command(title: format.name, image: .swatch(color, size: NSSize(width: 16, height: 16), radius: 4), detail: format.value) { [unowned self] in
+                    Action(title: format.name, image: .swatch(color, size: NSSize(width: 16, height: 16), radius: 4), detail: format.value) { [unowned self] in
                         copyDerived(format.value, from: entry, status: "Copied \(format.value)")
                     }
                 }])
@@ -143,10 +142,10 @@ extension PanelController {
 
         case .image:
             return [
-                Command(title: "Copy Text from Image", symbol: "text.viewfinder", keys: Keys("c", [.option, .command])) { [unowned self] in
+                Action(title: "Copy Text from Image", symbol: "text.viewfinder", keys: Keys("c", [.option, .command])) { [unowned self] in
                     copyText(from: id)
                 },
-                Command(title: "Copy Text from QR Code", symbol: "qrcode.viewfinder", keys: Keys("c", [.option, .shift, .command])) { [unowned self] in
+                Action(title: "Copy Text from QR Code", symbol: "qrcode.viewfinder", keys: Keys("c", [.option, .shift, .command])) { [unowned self] in
                     copyCode(from: id)
                 },
             ]
@@ -154,9 +153,9 @@ extension PanelController {
         case .file, .files:
             guard !files.isEmpty else { return [] }
 
-            let open = Command(title: "Open With…", symbol: "arrow.up.forward.app", keys: Keys("o", .command), page: { [unowned self] in
+            let open = Action(title: "Open With…", symbol: "arrow.up.forward.app", keys: Keys("o", .command), page: { [unowned self] in
                 Page(title: "Open With…", placeholder: "Search apps…", sections: [NSWorkspace.shared.urlsForApplications(toOpen: files[0]).map { app in
-                    Command(title: app.deletingPathExtension().lastPathComponent, image: NSWorkspace.shared.icon(forFile: app.path)) { [unowned self] in
+                    Action(title: app.deletingPathExtension().lastPathComponent, image: NSWorkspace.shared.icon(forFile: app.path)) { [unowned self] in
                         NSWorkspace.shared.open(files, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
                         close()
                     }
@@ -165,11 +164,11 @@ extension PanelController {
 
             return [
                 open,
-                Command(title: "Show in Finder", symbol: "folder", keys: Keys("o", [.shift, .command])) { [unowned self] in
+                Action(title: "Show in Finder", symbol: "folder", keys: Keys("o", [.shift, .command])) { [unowned self] in
                     NSWorkspace.shared.activateFileViewerSelecting(files)
                     close()
                 },
-                Command(title: "Quick Look", symbol: "eye", keys: Keys("y", .command)) { [unowned self] in
+                Action(title: "Quick Look", symbol: "eye", keys: Keys("y", .command)) { [unowned self] in
                     panel.previewItems = files
                     isHolding = true
                     QLPreviewPanel.shared().makeKeyAndOrderFront(nil)
@@ -181,12 +180,12 @@ extension PanelController {
         }
     }
 
-    private func formats(of entry: Entry, _ delivery: Delivery) -> [Command] {
+    private func formats(of entry: Entry, _ delivery: Delivery) -> [Action] {
         let names = [UTType.rtf.identifier: "Rich Text (RTF)", UTType.html.identifier: "HTML"]
-        let plain = Command(title: "Plain Text", symbol: "text.alignleft") { [unowned self] in deliver(entry.id, delivery, format: .plain) }
+        let plain = Action(title: "Plain Text", symbol: "text.alignleft") { [unowned self] in deliver(entry.id, delivery, format: .plain) }
 
         return [plain] + entry.formats.map { type in
-            Command(title: names[type] ?? type, symbol: "textformat", detail: type) { [unowned self] in
+            Action(title: names[type] ?? type, symbol: "textformat", detail: type) { [unowned self] in
                 deliver(entry.id, delivery, format: .only(type))
             }
         }
@@ -198,7 +197,7 @@ extension PanelController {
         ]
 
         return Page(title: "Delete Recent Entries", placeholder: "Search ranges…", sections: [ranges.map { title, interval in
-            Command(title: title, symbol: "clock", detail: counted(history.copied(within: interval).count), isDestructive: true) { [unowned self] in
+            Action(title: title, symbol: "clock", detail: counted(history.copied(within: interval).count), isDestructive: true) { [unowned self] in
                 let ids = history.copied(within: interval)
                 history.delete(ids)
                 footer.flash("\(counted(ids.count)) deleted")
@@ -209,11 +208,11 @@ extension PanelController {
     private var deleteAllPage: Page {
         let (recent, pinned) = (history.recent.count, history.pinned.count)
 
-        let unpinned = Command(title: "Delete \(counted(recent))", symbol: "trash", detail: pinned > 0 ? "Keeps \(pinned) pinned" : nil, isDestructive: true) { [unowned self] in
+        let unpinned = Action(title: "Delete \(counted(recent))", symbol: "trash", detail: pinned > 0 ? "Keeps \(pinned) pinned" : nil, isDestructive: true) { [unowned self] in
             history.delete(history.recent)
             footer.flash("\(counted(recent)) deleted")
         }
-        let everything = Command(title: "Include pinned entries", symbol: "pin.slash", detail: "Deletes all \(recent + pinned)", isDestructive: true) { [unowned self] in
+        let everything = Action(title: "Include pinned entries", symbol: "pin.slash", detail: "Deletes all \(recent + pinned)", isDestructive: true) { [unowned self] in
             history.delete(history.recent + history.pinned)
             footer.flash("\(counted(recent + pinned)) deleted")
         }
@@ -244,7 +243,7 @@ extension PanelController {
                 let verb = delivery == .paste ? "Paste" : "Copy"
 
                 return menu.open(Page(title: "Missing: \(missing.joined(separator: ", "))", placeholder: "Choose…", sections: [[
-                    Command(title: "\(verb) \(present.count) Available \(present.count == 1 ? "File" : "Files")", symbol: "doc.on.doc") { [unowned self] in
+                    Action(title: "\(verb) \(present.count) Available \(present.count == 1 ? "File" : "Files")", symbol: "doc.on.doc") { [unowned self] in
                         deliver(id, delivery, keepsOpen: keepsOpen, skipsMissing: true)
                     },
                 ]]), anchor: .bottom)
@@ -274,7 +273,7 @@ extension PanelController {
         guard !keepsOpen else { return footer.flash("Copied") }
 
         close()
-        HUD.show("Copied to Clipboard")
+        Toast.show("Copied to Clipboard")
     }
 
     private func paste(_ objects: [NSPasteboardWriting], _ entry: Entry, _ keepsOpen: Bool) async {
@@ -290,7 +289,7 @@ extension PanelController {
             isHolding = false
 
             updateFooter()
-            return footer.flash("\(target.name) is not available. Press ↵ to copy.")
+            return footer.flash("\(target.name) is not available. Press ↩ to copy.")
         }
 
         if Settings.updatesHistory { history.used(entry.id) }
@@ -311,7 +310,7 @@ extension PanelController {
         }
 
         close()
-        HUD.show(status)
+        Toast.show(status)
     }
 
     private func copyText(from id: UUID) {
@@ -353,7 +352,7 @@ extension PanelController {
             guard codes.count > 1 else { return copyDerived(codes[0], from: entry, status: "Copied text from QR code") }
 
             menu.open(Page(title: "Copy Text from QR Code", placeholder: "Search codes…", sections: [codes.map { code in
-                Command(title: code.summarized, symbol: "qrcode") { [self] in
+                Action(title: code.summarized, symbol: "qrcode") { [self] in
                     copyDerived(code, from: entry, status: "Copied text from QR code")
                 }
             }]), anchor: .bottom)

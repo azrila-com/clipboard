@@ -1,3 +1,4 @@
+import AppBase
 import AppKit
 import Carbon.HIToolbox
 
@@ -20,8 +21,6 @@ struct Target {
     }
 
     private static func focusedWindow(of app: NSRunningApplication) -> AXUIElement? {
-        guard AXIsProcessTrusted() else { return nil }
-
         let element = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(element, 0.1)
 
@@ -119,41 +118,12 @@ final class Paster {
             state: .eventSuppressionStateSuppressionInterval
         )
 
-        let key = Paster.keyCode(typing: "v")
+        let key = CGKeyCode(Keyboard.code(typing: "v") ?? kVK_ANSI_V)
 
         for isDown in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: isDown)
             event?.flags = .maskCommand
             event?.post(tap: .cgSessionEventTap)
-        }
-    }
-
-    private static func keyCode(typing character: String) -> CGKeyCode {
-        let fallback = CGKeyCode(kVK_ANSI_V)
-
-        guard let source = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue(),
-              let property = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData)
-        else { return fallback }
-
-        let layout = Unmanaged<CFData>.fromOpaque(property).takeUnretainedValue() as Data
-
-        return layout.withUnsafeBytes { bytes in
-            let keyboard = bytes.bindMemory(to: UCKeyboardLayout.self).baseAddress!
-
-            for code in 0..<UInt16(128) {
-                var deadKeys: UInt32 = 0
-                var length = 0
-                var characters = [UniChar](repeating: 0, count: 4)
-
-                UCKeyTranslate(
-                    keyboard, code, UInt16(kUCKeyActionDown), 0, UInt32(LMGetKbdType()),
-                    OptionBits(kUCKeyTranslateNoDeadKeysBit), &deadKeys, characters.count, &length, &characters
-                )
-
-                if String(utf16CodeUnits: characters, count: length) == character { return CGKeyCode(code) }
-            }
-
-            return fallback
         }
     }
 }

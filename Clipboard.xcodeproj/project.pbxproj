@@ -1,4 +1,3 @@
-// !$*UTF8*$!
 {
 	archiveVersion = 1;
 	classes = {
@@ -6,82 +5,69 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		C10000000000000000000013 /* AppBase in Frameworks */ = {isa = PBXBuildFile; productRef = C10000000000000000000015 /* AppBase */; };
-/* End PBXBuildFile section */
+		C10000000000000000000013 = {isa = PBXBuildFile; productRef = C10000000000000000000015; };
 
-/* Begin PBXFileReference section */
-		C10000000000000000000001 /* Clipboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Clipboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		C10000000000000000000012 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
-/* End PBXFileReference section */
+		C10000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Clipboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		C10000000000000000000002 /* Clipboard */ = {
+		C10000000000000000000002 = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Clipboard;
 			sourceTree = "<group>";
 		};
-/* End PBXFileSystemSynchronizedRootGroup section */
 
-/* Begin PBXFrameworksBuildPhase section */
-		C10000000000000000000003 /* Frameworks */ = {
+		C10000000000000000000003 = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C10000000000000000000013 /* AppBase in Frameworks */,
+				C10000000000000000000013,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXFrameworksBuildPhase section */
 
-/* Begin PBXGroup section */
 		C10000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
-				C10000000000000000000002 /* Clipboard */,
-				C10000000000000000000012 /* Config.xcconfig */,
-				C10000000000000000000005 /* Products */,
+				C10000000000000000000002,
+				C10000000000000000000012,
+				C10000000000000000000005,
 			);
 			sourceTree = "<group>";
 		};
-		C10000000000000000000005 /* Products */ = {
+		C10000000000000000000005 = {
 			isa = PBXGroup;
 			children = (
-				C10000000000000000000001 /* Clipboard.app */,
+				C10000000000000000000001,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-/* End PBXGroup section */
 
-/* Begin PBXNativeTarget section */
-		C10000000000000000000006 /* Clipboard */ = {
+		C10000000000000000000006 = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = C1000000000000000000000C /* Build configuration list for PBXNativeTarget "Clipboard" */;
+			buildConfigurationList = C1000000000000000000000C;
 			buildPhases = (
-				C10000000000000000000007 /* Sources */,
-				C10000000000000000000003 /* Frameworks */,
-				C10000000000000000000008 /* Resources */,
+				C10000000000000000000007,
+				C10000000000000000000003,
+				C10000000000000000000008,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				C10000000000000000000002 /* Clipboard */,
+				C10000000000000000000002,
 			);
 			name = Clipboard;
 			packageProductDependencies = (
-				C10000000000000000000015 /* AppBase */,
+				C10000000000000000000015,
 			);
 			productName = Clipboard;
-			productReference = C10000000000000000000001 /* Clipboard.app */;
+			productReference = C10000000000000000000001;
 			productType = "com.apple.product-type.application";
 		};
-/* End PBXNativeTarget section */
 
-/* Begin PBXProject section */
-		C10000000000000000000009 /* Project object */ = {
+		C10000000000000000000009 = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
@@ -93,7 +79,7 @@
 					};
 				};
 			};
-			buildConfigurationList = C1000000000000000000000D /* Build configuration list for PBXProject "Clipboard" */;
+			buildConfigurationList = C1000000000000000000000D;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -103,40 +89,34 @@
 			mainGroup = C10000000000000000000004;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C10000000000000000000014 /* XCRemoteSwiftPackageReference "app-base" */,
+				C10000000000000000000014,
 			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = C10000000000000000000005 /* Products */;
+			productRefGroup = C10000000000000000000005;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				C10000000000000000000006 /* Clipboard */,
+				C10000000000000000000006,
 			);
 		};
-/* End PBXProject section */
 
-/* Begin PBXResourcesBuildPhase section */
-		C10000000000000000000008 /* Resources */ = {
+		C10000000000000000000008 = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXResourcesBuildPhase section */
 
-/* Begin PBXSourcesBuildPhase section */
-		C10000000000000000000007 /* Sources */ = {
+		C10000000000000000000007 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-/* End PBXSourcesBuildPhase section */
 
-/* Begin XCBuildConfiguration section */
-		C1000000000000000000000E /* Debug */ = {
+		C1000000000000000000000E = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -150,14 +130,13 @@
 				GCC_OPTIMIZATION_LEVEL = 0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
 		};
-		C1000000000000000000000F /* Release */ = {
+		C1000000000000000000000F = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -175,9 +154,9 @@
 			};
 			name = Release;
 		};
-		C10000000000000000000010 /* Debug */ = {
+		C10000000000000000000010 = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = C10000000000000000000012 /* Config.xcconfig */;
+			baseConfigurationReference = C10000000000000000000012;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -203,9 +182,9 @@
 			};
 			name = Debug;
 		};
-		C10000000000000000000011 /* Release */ = {
+		C10000000000000000000011 = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = C10000000000000000000012 /* Config.xcconfig */;
+			baseConfigurationReference = C10000000000000000000012;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -231,47 +210,40 @@
 			};
 			name = Release;
 		};
-/* End XCBuildConfiguration section */
 
-/* Begin XCConfigurationList section */
-		C1000000000000000000000C /* Build configuration list for PBXNativeTarget "Clipboard" */ = {
+		C1000000000000000000000C = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C10000000000000000000010 /* Debug */,
-				C10000000000000000000011 /* Release */,
+				C10000000000000000000010,
+				C10000000000000000000011,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		C1000000000000000000000D /* Build configuration list for PBXProject "Clipboard" */ = {
+		C1000000000000000000000D = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C1000000000000000000000E /* Debug */,
-				C1000000000000000000000F /* Release */,
+				C1000000000000000000000E,
+				C1000000000000000000000F,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-/* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		C10000000000000000000014 /* XCRemoteSwiftPackageReference "app-base" */ = {
+		C10000000000000000000014 = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/devalirzayev/app-base";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.0.0;
+				minimumVersion = 2.0.1;
 			};
 		};
-/* End XCRemoteSwiftPackageReference section */
 
-/* Begin XCSwiftPackageProductDependency section */
-		C10000000000000000000015 /* AppBase */ = {
+		C10000000000000000000015 = {
 			isa = XCSwiftPackageProductDependency;
-			package = C10000000000000000000014 /* XCRemoteSwiftPackageReference "app-base" */;
+			package = C10000000000000000000014;
 			productName = AppBase;
 		};
-/* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = C10000000000000000000009 /* Project object */;
+	rootObject = C10000000000000000000009;
 }

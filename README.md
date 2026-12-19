@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/devalirzayev/clipboard/releases/latest/download/Clipboard.zip"><b>Download for macOS</b></a><br>
-  <sub>Requires macOS 26 or later</sub>
+  <sub>Requires a Mac with Apple silicon and macOS 26 or later</sub>
 </p>
 
 <p align="center">
@@ -91,7 +91,7 @@ You need Xcode 27.
 ```sh
 git clone https://github.com/devalirzayev/clipboard.git
 cd clipboard
-xcodebuild -scheme Clipboard -configuration Release -derivedDataPath build
+xcodebuild -scheme Clipboard -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build ARCHS=arm64 build
 open build/Build/Products/Release/Clipboard.app
 ```
 

@@ -15,7 +15,7 @@ jobs:
   release:
     permissions:
       contents: write
-    uses: devalirzayev/app-base/.github/workflows/release.yml@master
+    uses: azrila-com/app-base/.github/workflows/release.yml@master
     with:
       app: Clipboard
     secrets:

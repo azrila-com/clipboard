@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/devalirzayev/clipboard/releases/latest/download/Clipboard.zip"><b>Download for macOS</b></a><br>
+  <a href="https://github.com/azrila-com/clipboard/releases/latest/download/Clipboard.zip"><b>Download for macOS</b></a><br>
   <sub>Requires a Mac with Apple silicon and macOS 26 or later</sub>
 </p>
 
@@ -52,7 +52,7 @@ Press ⌘K to see what you can do with the selected entry.
 
 ## Install
 
-1. Download [Clipboard.zip](https://github.com/devalirzayev/clipboard/releases/latest/download/Clipboard.zip) and move Clipboard to your Applications folder.
+1. Download [Clipboard.zip](https://github.com/azrila-com/clipboard/releases/latest/download/Clipboard.zip) and move Clipboard to your Applications folder.
 2. Open Clipboard and click **Enable Clipboard History**.
 3. To paste straight into other apps, click **Open System Settings** next to Accessibility access and turn on Clipboard. Without it, ↩ copies the entry and you paste it with ⌘V.
 
@@ -89,7 +89,7 @@ Releases are notarized by Apple.
 You need Xcode 27.
 
 ```sh
-git clone https://github.com/devalirzayev/clipboard.git
+git clone https://github.com/azrila-com/clipboard.git
 cd clipboard
 xcodebuild -scheme Clipboard -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build ARCHS=arm64 build
 open build/Build/Products/Release/Clipboard.app

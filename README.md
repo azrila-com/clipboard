@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/azrila-com/clipboard/releases/latest/download/Clipboard.zip"><b>Download for macOS</b></a><br>
+  <a href="#install"><b>Install on macOS</b></a><br>
   <sub>Requires a Mac with Apple silicon and macOS 26 or later</sub>
 </p>
 
@@ -52,11 +52,17 @@ Press ⌘K to see what you can do with the selected entry.
 
 ## Install
 
-1. Download [Clipboard.zip](https://github.com/azrila-com/clipboard/releases/latest/download/Clipboard.zip) and move Clipboard to your Applications folder.
-2. Open Clipboard and click **Enable Clipboard History**.
+```sh
+curl -fsSL https://raw.githubusercontent.com/azrila-com/app-base/master/install.sh | bash -s Clipboard
+```
+
+1. Paste the command into Terminal. It puts the latest release in your Applications folder and opens Clipboard.
+2. Click **Enable Clipboard History**.
 3. To paste straight into other apps, click **Open System Settings** next to Accessibility access and turn on Clipboard. Without it, ↩ copies the entry and you paste it with ⌘V.
 
-Releases are notarized by Apple.
+Run the command again to update.
+
+Releases are not notarized by Apple. If you download [Clipboard.zip](https://github.com/azrila-com/clipboard/releases/latest/download/Clipboard.zip) yourself, macOS blocks the first open. Go to **System Settings → Privacy & Security** and select **Open Anyway**.
 
 ## Shortcuts
 
